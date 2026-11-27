@@ -1,5 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Dynamic assignment."""
+"""Dynamic assignment.
+
+Dynamic bindings are thread-local: a binding made in one thread is never seen
+by another, so that work handed to a different thread does not silently carry
+the caller's bindings along with it. See ``dyn`` for the exact rule, and for
+what it means for thread pools.
+"""
 
 __all__ = ["dyn", "make_dynvar"]
 
@@ -22,8 +28,9 @@ def _getstack() -> list[dict[str, Any]]:
     if threading.current_thread() is threading.main_thread():
         return _mainthread_stack
     if not hasattr(_L, "_stack"):
-        # Each new thread, when spawned, inherits the contents of the main thread's
-        # dynamic scope stack.
+        # A thread other than the main thread gets a copy of the main thread's
+        # dynamic scope stack as it stands at this thread's *first use* of `dyn`
+        # (not at spawn time; the copy is made lazily, right here).
         #
         # TODO: preferable to use the parent thread's current stack, but difficult to get.
         # Could monkey-patch threading.Thread.__init__ to record this information in self...
@@ -94,7 +101,25 @@ class _Dyn(Singleton):
 
       - The blocks can be nested. Inner definitions shadow outer ones, as usual.
 
-      - Each thread has its own dynamic scope stack.
+      - Each thread has its own dynamic scope stack. A binding made in one thread
+        is never seen by another, so that work handed to a different thread does
+        not silently carry the caller's bindings along with it.
+
+        A thread other than the main thread starts from a copy of the **main
+        thread's** stack (not its parent thread's), taken at that thread's first
+        use of ``dyn``. The copied bindings stay for the thread's lifetime, even
+        after the main thread exits the corresponding ``with`` blocks.
+
+        Consequence for thread pools (e.g. ``concurrent.futures.ThreadPoolExecutor``):
+        a pooled worker thread is created once and reused, so no rule based on
+        thread creation can carry a binding made at submit time into the task.
+        What the worker does see is the main thread's stack at the worker's first
+        use of ``dyn``, frozen for every later task it runs, whatever is bound at
+        their submit time. Make the binding inside the task. If you
+        want submit-time bindings to follow the task, snapshot them at submit
+        and re-establish them in the task (the pattern ``contextvars.copy_context().run``
+        uses), e.g. ``bindings = dict(dyn.items())`` at submit, and
+        ``with dyn.let(**bindings):`` in the task.
 
       - Additionally, there is one global dynamic scope, shared between all
         threads, that can be used to set default values for dynamic variables.

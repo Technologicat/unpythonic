@@ -508,9 +508,25 @@ There is no `set` function or `<<` operator, unlike in the other `unpythonic` en
 
 <details><summary>Each thread has its own dynamic scope stack. There is also a global dynamic scope for default values, shared between threads. </summary>
 
-A newly spawned thread automatically copies the then-current state of the dynamic scope stack **from the main thread** (not the parent thread!). Any copied bindings will remain on the stack for the full dynamic extent of the new thread. Because these bindings are not associated with any `with` block running in that thread, and because aside from the initial copying, the dynamic scope stacks are thread-local, any copied bindings will never be popped, even if the main thread pops its own instances of them.
+Bindings are thread-local to minimize surprises: a binding that silently followed work into another thread would be one.
+
+A thread other than the main thread starts from a copy of the dynamic scope stack **of the main thread** (not the parent thread!), taken as it stands at that thread's first use of `dyn` — not at spawn time. Any copied bindings will remain on the stack for the full dynamic extent of the new thread. Because these bindings are not associated with any `with` block running in that thread, and because aside from the initial copying, the dynamic scope stacks are thread-local, any copied bindings will never be popped, even if the main thread pops its own instances of them.
 
 The source of the copy is always the main thread mainly because Python's `threading` module gives no tools to detect which thread spawned the current one. (If someone knows a simple solution, a PR is welcome!)
+
+**Thread pools.** A pooled worker thread (e.g. in `concurrent.futures.ThreadPoolExecutor`) is created once and reused for many tasks, so no rule based on thread creation can carry a binding made at submit time into the task. What the worker does see is the main thread's stack as it stood at the worker's first use of `dyn` — frozen, for every later task that worker runs, regardless of what is bound when those tasks are submitted. Make the binding inside the task. If you want the submitter's bindings to follow the task, snapshot them at submit time and re-establish them in the task — the same pattern as [`contextvars.copy_context().run`](https://docs.python.org/3/library/contextvars.html#contextvars.copy_context):
+
+```python
+from concurrent.futures import ThreadPoolExecutor
+from unpythonic import dyn
+
+def submit_with_dyn(executor, f, *args, **kwargs):
+    bindings = dict(dyn.items())  # snapshot at submit time
+    def task():
+        with dyn.let(**bindings):
+            return f(*args, **kwargs)
+    return executor.submit(task)
+```
 
 Finally, there is one global dynamic scope shared between all threads, where the default values of dynvars live. The default value is used when `dyn` is queried for the value outside the dynamic extent of any `with dyn.let()` blocks. Having a default value is convenient for eliminating the need for `if "x" in dyn` checks, since the variable will always exist (at any time after the global definition has been executed).
 </details>
