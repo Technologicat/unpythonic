@@ -458,6 +458,8 @@ The fact that in Python creating bindings and updating (rebinding) them look the
 
 ### `dyn`: dynamic assignment
 
+**Changed in v2.6.0.** *Every thread now starts with an empty dynamic scope stack. A thread other than the main thread used to copy the main thread's bindings at its first use of `dyn`, so what it saw depended on timing — and a pooled worker kept that copy for every task it ran.*
+
 **Changed in v0.14.2.** *To bring this in line with [SRFI-39](https://srfi.schemers.org/srfi-39/srfi-39.html), `dyn` now supports rebinding, using assignment syntax such as `dyn.x = 42`, and the function `dyn.update(x=42, y=17, ...)`.*
 
 ([As termed by Felleisen.](https://groups.google.com/forum/#!topic/racket-users/2Baxa2DxDKQ) Other names seen in the wild for variants of this feature include *parameters* ([Scheme](https://srfi.schemers.org/srfi-39/srfi-39.html) and [Racket](https://docs.racket-lang.org/reference/parameters.html); not to be confused with function parameters), *special variables* (Common Lisp), *fluid variables*, *fluid let* (e.g. Emacs Lisp), and even the misnomer *"dynamic scoping"*.)
@@ -510,11 +512,9 @@ There is no `set` function or `<<` operator, unlike in the other `unpythonic` en
 
 Bindings are thread-local to minimize surprises: a binding that silently followed work into another thread would be one.
 
-A thread other than the main thread starts from a copy of the dynamic scope stack **of the main thread** (not the parent thread!), taken as it stands at that thread's first use of `dyn` — not at spawn time. Any copied bindings will remain on the stack for the full dynamic extent of the new thread. Because these bindings are not associated with any `with` block running in that thread, and because aside from the initial copying, the dynamic scope stacks are thread-local, any copied bindings will never be popped, even if the main thread pops its own instances of them.
+Every thread starts with an empty dynamic scope stack, whichever thread started it. Code running in a thread sees only the `with dyn.let()` blocks entered in that thread, plus the global defaults (see below). To run work in another thread with some bindings, make them inside that thread's code.
 
-The source of the copy is always the main thread mainly because Python's `threading` module gives no tools to detect which thread spawned the current one. (If someone knows a simple solution, a PR is welcome!)
-
-**Thread pools.** A pooled worker thread (e.g. in `concurrent.futures.ThreadPoolExecutor`) is created once and reused for many tasks, so no rule based on thread creation can carry a binding made at submit time into the task. What the worker does see is the main thread's stack as it stood at the worker's first use of `dyn` — frozen, for every later task that worker runs, regardless of what is bound when those tasks are submitted. Make the binding inside the task. If you want the submitter's bindings to follow the task, snapshot them at submit time and re-establish them in the task — the same pattern as [`contextvars.copy_context().run`](https://docs.python.org/3/library/contextvars.html#contextvars.copy_context):
+**Thread pools.** A pooled worker thread (e.g. in `concurrent.futures.ThreadPoolExecutor`) is created once and reused for many tasks, so the same rule applies per task: make the binding inside the task. If you want the submitter's bindings to follow the task, snapshot them at submit time and re-establish them in the task — the same pattern as [`contextvars.copy_context().run`](https://docs.python.org/3/library/contextvars.html#contextvars.copy_context):
 
 ```python
 from concurrent.futures import ThreadPoolExecutor

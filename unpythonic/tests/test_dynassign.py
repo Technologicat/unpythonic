@@ -4,6 +4,7 @@ from ..syntax import macros, test, test_raises, the  # noqa: F401
 from ..test.fixtures import session, testset, returns_normally
 
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from queue import Queue
 import gc
 
@@ -38,28 +39,51 @@ def runtests():
 
             test_raises[AttributeError, dyn.b]  # no longer exists
 
-        with testset("thread-safety"):
-            comm = Queue()
-            def threadtest(que):
-                try:
-                    dyn.c  # just access dyn.c
-                except AttributeError as err:
-                    que.put(err)
-                que.put(None)
-
-            with dyn.let(c=42):
-                t1 = threading.Thread(target=threadtest, args=(comm,), kwargs={})
-                t1.start()
-                t1.join()
-            err = comm.get()
-            test[err is None]
-
-            t2 = threading.Thread(target=threadtest, args=(comm,), kwargs={})
-            t2.start()  # should crash, dyn.c no longer exists in the main thread
-            t2.join()
-            err = comm.get()
-            test[err is not None]
     basictests()
+
+    with testset("thread isolation"):
+        def in_thread(thunk):
+            out = []
+            t = threading.Thread(target=lambda: out.append(thunk()))
+            t.start()
+            t.join()
+            return out[0]
+
+        with dyn.let(c=42):
+            test[dyn.c == 42]  # the main thread sees its own binding...
+            test[in_thread(lambda: "c" in dyn) is False]  # ...a thread started inside the block does not
+
+        # Rebinding: the thread has no `c` to rebind, and in particular cannot reach the main thread's.
+        def rebind():
+            try:
+                dyn.c = 17
+            except AttributeError:
+                return "AttributeError"
+            return "rebound"  # pragma: no cover, only happens if the test fails.
+        with dyn.let(c=42):
+            test[in_thread(rebind) == "AttributeError"]
+            test[dyn.c == 42]
+
+        # A thread's own bindings are invisible to the main thread.
+        def bind_in_thread():
+            with dyn.let(e=5):
+                return dyn.e
+        test[in_thread(bind_in_thread) == 5]
+        test["e" not in the[dyn]]
+
+        # A pooled worker is created once and reused. Its first task's submit-time binding must not stick
+        # to it, or every later task would see that, whatever was bound when it was submitted.
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            def peek():
+                return dyn.c if "c" in dyn else None
+            with dyn.let(c=42):
+                first = executor.submit(peek).result()
+            with dyn.let(c=7):
+                second = executor.submit(peek).result()
+            third = executor.submit(peek).result()
+        test[the[first] is None]
+        test[the[second] is None]
+        test[the[third] is None]
 
     with testset("syntactic sugar"):
         with dyn.let(**D):
@@ -153,6 +177,13 @@ def runtests():
             test[noimplicits(dyn.items()) == (("a", 1), ("b", 2),
                                               ("im_always_there", True))]
         test[noimplicits(dyn.items()) == (("im_always_there", True),)]
+
+        # The global scope is the one part shared between threads.
+        out = []
+        t = threading.Thread(target=lambda: out.append(dyn.im_always_there))
+        t.start()
+        t.join()
+        test[out == [True]]
 
     with testset("live view"):
         # dyn.asdict() returns a live view, which is essentially a collections.ChainMap

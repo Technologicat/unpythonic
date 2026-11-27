@@ -3,8 +3,8 @@
 
 Dynamic bindings are thread-local: a binding made in one thread is never seen
 by another, so that work handed to a different thread does not silently carry
-the caller's bindings along with it. See ``dyn`` for the exact rule, and for
-what it means for thread pools.
+the caller's bindings along with it. Every thread starts with an empty dynamic
+scope stack. See ``dyn`` for what that means for thread pools.
 """
 
 __all__ = ["dyn", "make_dynvar"]
@@ -22,20 +22,11 @@ _global_dynvars = {}
 
 _L = threading.local()
 
-_mainthread_stack = []
-_mainthread_lock = threading.RLock()
 def _getstack() -> list[dict[str, Any]]:
-    if threading.current_thread() is threading.main_thread():
-        return _mainthread_stack
+    # Every thread, the main thread included, starts with an empty dynamic scope stack;
+    # only the global scope from `make_dynvar` is shared.
     if not hasattr(_L, "_stack"):
-        # A thread other than the main thread gets a copy of the main thread's
-        # dynamic scope stack as it stands at this thread's *first use* of `dyn`
-        # (not at spawn time; the copy is made lazily, right here).
-        #
-        # TODO: preferable to use the parent thread's current stack, but difficult to get.
-        # Could monkey-patch threading.Thread.__init__ to record this information in self...
-        with _mainthread_lock:
-            _L._stack = _mainthread_stack.copy()
+        _L._stack = []
     return _L._stack
 
 def _getobservers() -> dict[int, "_DynLiveView"]:
@@ -105,19 +96,16 @@ class _Dyn(Singleton):
         is never seen by another, so that work handed to a different thread does
         not silently carry the caller's bindings along with it.
 
-        A thread other than the main thread starts from a copy of the **main
-        thread's** stack (not its parent thread's), taken at that thread's first
-        use of ``dyn``. The copied bindings stay for the thread's lifetime, even
-        after the main thread exits the corresponding ``with`` blocks.
+        Every thread starts with an empty stack, whichever thread started it, so
+        code running in a thread sees only that thread's own ``with dyn.let()``
+        blocks, plus the global defaults (below).
 
-        Consequence for thread pools (e.g. ``concurrent.futures.ThreadPoolExecutor``):
-        a pooled worker thread is created once and reused, so no rule based on
-        thread creation can carry a binding made at submit time into the task.
-        What the worker does see is the main thread's stack at the worker's first
-        use of ``dyn``, frozen for every later task it runs, whatever is bound at
-        their submit time. Make the binding inside the task. If you
-        want submit-time bindings to follow the task, snapshot them at submit
-        and re-establish them in the task (the pattern ``contextvars.copy_context().run``
+        To run work in another thread with some bindings, make them inside that
+        thread's code. This also covers thread pools (e.g.
+        ``concurrent.futures.ThreadPoolExecutor``), whose worker threads are created
+        once and reused: make the binding inside the task. If you want the
+        submitter's bindings to follow the task, snapshot them at submit time and
+        re-establish them in the task (the pattern ``contextvars.copy_context().run``
         uses), e.g. ``bindings = dict(dyn.items())`` at submit, and
         ``with dyn.let(**bindings):`` in the task.
 
@@ -228,19 +216,11 @@ class _Dyn(Singleton):
         **CAUTION**: Like ``__setattr__``, but for mass updates, so the same
         caution applies. Use carefully, if at all.
         """
-        # validate, and resolve scopes (let AttributeError propagate)
-        def doit() -> None:
-            scopes = {k: self._resolve(k) for k in bindings}
-            for k, v in bindings.items():
-                scope = scopes[k]
-                scope[k] = v
-        # If we're the main thread, any new threads spawned will copy our scope stack
-        # in whatever state it happens to be in. Make the update atomic.
-        if threading.current_thread() is threading.main_thread():
-            with _mainthread_lock:
-                doit()
-        else:
-            doit()
+        # Validate, and resolve scopes (let AttributeError propagate). No lock: the
+        # scope stack is thread-local, so no other thread can see a half-done update.
+        scopes = {k: self._resolve(k) for k in bindings}
+        for k, v in bindings.items():
+            scopes[k][k] = v
 
     # membership test (in, not in)
     def __contains__(self, name: str) -> bool:

@@ -1,8 +1,14 @@
 # Changelog
 
-**2.5.1** (in progress):
+**2.6.0** (in progress):
 
-*No user-visible changes yet.*
+**Fixed**:
+
+- **`dyn` bindings no longer leak into other threads; every thread now starts with an empty dynamic scope stack.** Only the `make_dynvar` defaults are shared.
+  - Up to v2.5.0, a thread other than the main thread copied the main thread's bindings at its first use of `dyn`, so what it saw depended on timing.
+  - A pooled worker (e.g. in `concurrent.futures.ThreadPoolExecutor`) kept that copy for every task it ran, whatever was bound when each task was submitted.
+  - The copy shared the main thread's scopes, so `dyn.x = ...` in such a thread rebound the main thread's `x`.
+  - Code that relied on a thread seeing the main thread's bindings must now make them inside the thread, or inside the task. The `dyn` docs show a submit-time snapshot helper for pools.
 
 
 ---
