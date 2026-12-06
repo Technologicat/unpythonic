@@ -4,7 +4,7 @@ from ..syntax import macros, test, test_raises, warn, the  # noqa: F401
 from ..test.fixtures import session, testset
 
 from itertools import count, takewhile
-from math import cos, sqrt
+from math import cos, sqrt, isnan, ldexp, nextafter
 import sys
 
 from ..numutil import (almosteq, fixpoint, ulp,
@@ -17,6 +17,29 @@ def runtests():
         # test also at some base-2 exponent switch points
         test[ulp(2.0) == 2 * sys.float_info.epsilon]
         test[ulp(0.5) == 0.5 * sys.float_info.epsilon]
+
+        smallest = float.fromhex("0x0.0000000000001p-1022")
+        for magnitude, expected in ((0.0, smallest),
+                                    (smallest, smallest),
+                                    (1e-310, smallest),
+                                    (sys.float_info.min - smallest, smallest),
+                                    (sys.float_info.min, smallest),
+                                    (sys.float_info.max, ldexp(1.0, 971))):
+            for x in (magnitude, -magnitude):
+                test[ulp(x) == expected, f"ULP at {x.hex()}"]
+
+        # log2 can round up just below a power of two, doubling the inferred ULP.
+        for exponent in (2, 10, 100, 1023):
+            boundary = ldexp(1.0, exponent)
+            for magnitude, expected in ((nextafter(boundary, 0.0), ldexp(1.0, exponent - 53)),
+                                        (boundary, ldexp(1.0, exponent - 52)),
+                                        (nextafter(boundary, float("inf")), ldexp(1.0, exponent - 52))):
+                for x in (magnitude, -magnitude):
+                    test[ulp(x) == expected, f"ULP at {x.hex()}"]
+
+        test[ulp(float("inf")) == float("inf")]
+        test[ulp(float("-inf")) == float("inf")]
+        test[isnan(ulp(float("nan")))]
 
     with testset("almosteq"):
         # For anything but floating-point inputs, it's exact equality.

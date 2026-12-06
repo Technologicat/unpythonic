@@ -7,7 +7,7 @@ __all__ = ["almosteq", "ulp",
 
 from collections.abc import Callable, Generator, Iterable
 from itertools import takewhile
-from math import floor, log2
+from math import ulp as _stdlib_ulp
 import sys
 from typing import TypeVar
 
@@ -76,13 +76,14 @@ def ulp(x: float) -> float:  # Unit in the Last Place
     This is the numerical value of the least-significant bit, as a float.
     For x = 1.0, the ULP is the machine epsilon (by definition of machine epsilon).
 
+    Delegates to ``math.ulp``: the sign is ignored, zero and subnormal inputs
+    return the smallest positive subnormal float, infinities return positive
+    infinity, and NaN returns NaN.
+
     See:
         https://en.wikipedia.org/wiki/Unit_in_the_last_place
     """
-    eps = sys.float_info.epsilon
-    # m_min = abs. value represented by a mantissa of 1.0, with the same exponent as x has
-    m_min = 2**floor(log2(abs(x)))
-    return m_min * eps
+    return _stdlib_ulp(x)
 
 
 def fixpoint(f: Callable[[T], T], x0: T, tol: float = 0) -> T:
