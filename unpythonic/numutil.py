@@ -10,6 +10,7 @@ from itertools import takewhile
 from math import ulp as _stdlib_ulp
 import sys
 from typing import TypeVar
+import warnings
 
 T = TypeVar('T')
 
@@ -73,6 +74,9 @@ def almosteq(a: float, b: float, tol: float = 1e-8) -> bool:
 def ulp(x: float) -> float:  # Unit in the Last Place
     """Given a float x, return the unit in the last place (ULP).
 
+    **Deprecated**: use ``math.ulp``, which this delegates to. Calling this
+    emits a ``DeprecationWarning``.
+
     This is the numerical value of the least-significant bit, as a float.
     For x = 1.0, the ULP is the machine epsilon (by definition of machine epsilon).
 
@@ -83,6 +87,8 @@ def ulp(x: float) -> float:  # Unit in the Last Place
     See:
         https://en.wikipedia.org/wiki/Unit_in_the_last_place
     """
+    warnings.warn("unpythonic.ulp is deprecated; use math.ulp instead.",
+                  DeprecationWarning, stacklevel=2)
     return _stdlib_ulp(x)
 
 
@@ -108,8 +114,8 @@ def fixpoint(f: Callable[[T], T], x0: T, tol: float = 0) -> T:
     https://en.wikipedia.org/wiki/Logistic_map
 
     Examples::
-        from math import cos, sqrt
-        from unpythonic import fixpoint, ulp
+        from math import cos, sqrt, ulp
+        from unpythonic import fixpoint
         c = fixpoint(cos, x0=1)
 
         # Actually "Newton's" algorithm for the square root was already known to the

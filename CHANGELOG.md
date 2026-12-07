@@ -2,6 +2,10 @@
 
 **2.6.0** (in progress):
 
+**Deprecated**:
+
+- `unpythonic.ulp`: use `math.ulp`, available since Python 3.9. Calling `ulp` emits a `DeprecationWarning`.
+
 **Fixed**:
 
 - `unpythonic.numutil.ulp` now uses `math.ulp` for correct spacing near exponent boundaries and at the ends of the float range. Subnormal inputs no longer return zero, the largest finite float no longer overflows, and zero and nonfinite inputs follow the standard library's behavior.

@@ -14,7 +14,7 @@ from ..it import take, last
 from ..fold import scanl
 from ..gmemo import imemoize
 from ..misc import timer
-from ..numutil import ulp
+from math import ulp
 
 def runtests():
     with testset("sign (adapter, numeric and symbolic)"):

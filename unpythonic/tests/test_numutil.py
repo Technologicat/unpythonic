@@ -4,15 +4,28 @@ from ..syntax import macros, test, test_raises, warn, the  # noqa: F401
 from ..test.fixtures import session, testset
 
 from itertools import count, takewhile
+import math
 from math import cos, sqrt, isnan, ldexp, nextafter
 import sys
+import warnings
 
 from ..numutil import (almosteq, fixpoint, ulp,
                        partition_int, partition_int_triangular, partition_int_custom)
 from ..it import rev
 
 def runtests():
-    with testset("ulp (unit in the last place; float utility)"):
+    with testset("ulp is deprecated in favor of math.ulp"):
+        with warnings.catch_warnings(record=True) as captured:
+            warnings.simplefilter("always")
+            ulp(1.0)
+        deprecations = [w for w in captured if issubclass(w.category, DeprecationWarning)]
+        test[the[len(deprecations)] == 1]
+        test["math.ulp" in the[str(deprecations[0].message)]]
+        # `stacklevel=2` attributes the warning to the caller, not to `numutil`.
+        test[the[deprecations[0].filename] == __file__]
+
+    with testset("ulp (unit in the last place; float utility)"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
         test[ulp(1.0) == sys.float_info.epsilon]
         # test also at some base-2 exponent switch points
         test[ulp(2.0) == 2 * sys.float_info.epsilon]
@@ -46,7 +59,7 @@ def runtests():
         test[almosteq("abc", "abc")]
         test[not almosteq("ab", "abc")]
 
-        test[almosteq(1.0, 1.0 + ulp(1.0))]
+        test[almosteq(1.0, 1.0 + math.ulp(1.0))]
 
         # TODO: counterintuitively, need a large tolerance here, because when one operand is zero,
         # TODO: the final tolerance is actually tol*min_normal.
@@ -62,9 +75,9 @@ def runtests():
         except ImportError:  # pragma: no cover
             warn["mpmath not installed in this Python, skipping arbitrary precision input tests."]
         else:
-            test[almosteq(mpf(1.0), mpf(1.0 + ulp(1.0)))]
-            test[almosteq(1.0, mpf(1.0 + ulp(1.0)))]
-            test[almosteq(mpf(1.0), 1.0 + ulp(1.0))]
+            test[almosteq(mpf(1.0), mpf(1.0 + math.ulp(1.0)))]
+            test[almosteq(1.0, mpf(1.0 + math.ulp(1.0)))]
+            test[almosteq(mpf(1.0), 1.0 + math.ulp(1.0))]
 
     # Arithmetic fixed points.
     with testset("fixpoint (arithmetic fixed points)"):

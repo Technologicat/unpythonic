@@ -5029,7 +5029,7 @@ We briefly introduce the functions below. More details and examples can be found
 
 **CAUTION** for anyone new to numerics:
 
-When working with floating-point numbers, keep in mind that they are, very roughly speaking, a finite-precision logarithmic representation of [ℝ](https://en.wikipedia.org/wiki/Real_line). They are, necessarily, actually a subset of [ℚ](https://en.wikipedia.org/wiki/Rational_number), that is not even [dense](https://en.wikipedia.org/wiki/Dense_set). The spacing between adjacent floats depends on where you are on the real line; see `ulp` below.
+When working with floating-point numbers, keep in mind that they are, very roughly speaking, a finite-precision logarithmic representation of [ℝ](https://en.wikipedia.org/wiki/Real_line). They are, necessarily, actually a subset of [ℚ](https://en.wikipedia.org/wiki/Rational_number), that is not even [dense](https://en.wikipedia.org/wiki/Dense_set). The spacing between adjacent floats depends on where you are on the real line; see `math.ulp`.
 
 For finer points concerning the behavior of floating-point numbers, see [David Goldberg (1991): What every computer scientist should know about floating-point arithmetic](https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html), or for a [tl;dr](http://catplanet.org/tldr-cat-meme/) version, [the floating point guide](https://floating-point-gui.de/).
 
@@ -5062,8 +5062,8 @@ If the fixed point is attractive, and the values are represented in floating poi
 Examples:
 
 ```python
-from math import cos, sqrt
-from unpythonic import fixpoint, ulp
+from math import cos, sqrt, ulp
+from unpythonic import fixpoint
 
 c = fixpoint(cos, x0=1)
 
@@ -5124,7 +5124,7 @@ In `partition_int_custom`, the components are given as an iterable, which is imm
 
 ### `ulp`: unit in last place
 
-**Added in v0.14.2.**
+**Added in v0.14.2.** **Deprecated in v2.6.0**: use `math.ulp`, which `ulp` now delegates to. Calling `ulp` emits a `DeprecationWarning`.
 
 Given a floating point number `x`, return the value of the *unit in the last place* (the "least significant bit"). For finite, nonzero `x`, this is the difference between `abs(x)` and the next larger float, except at the largest finite float, where the spacing to the previous float is returned. At `x = 1.0`, this is the [machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon), by definition of the machine epsilon.
 
@@ -5133,7 +5133,7 @@ The float format is [IEEE-754](https://en.wikipedia.org/wiki/IEEE_754), i.e. sta
 This delegates to `math.ulp`, available since Python 3.9. Zero and subnormal inputs return the smallest positive subnormal float; either infinity returns positive infinity, and NaN returns NaN.
 
 ```python
-from unpythonic import ulp
+from math import ulp
 
 # in IEEE-754, exponent changes at integer powers of two
 print([ulp(x) for x in (0.25, 0.5, 1.0, 2.0, 4.0)])
