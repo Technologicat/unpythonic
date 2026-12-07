@@ -5126,11 +5126,11 @@ In `partition_int_custom`, the components are given as an iterable, which is imm
 
 **Added in v0.14.2.**
 
-Given a floating point number `x`, return the value of the *unit in the last place* (the "least significant bit"). This is the local size of a "tick", i.e. the difference between `x` and the *next larger* float. At `x = 1.0`, this is the [machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon), by definition of the machine epsilon.
+Given a floating point number `x`, return the value of the *unit in the last place* (the "least significant bit"). For finite, nonzero `x`, this is the difference between `abs(x)` and the next larger float, except at the largest finite float, where the spacing to the previous float is returned. At `x = 1.0`, this is the [machine epsilon](https://en.wikipedia.org/wiki/Machine_epsilon), by definition of the machine epsilon.
 
 The float format is [IEEE-754](https://en.wikipedia.org/wiki/IEEE_754), i.e. standard Python `float`.
 
-This is just a small convenience function that is for some reason missing from the `math` standard library.
+This delegates to `math.ulp`, available since Python 3.9. Zero and subnormal inputs return the smallest positive subnormal float; either infinity returns positive infinity, and NaN returns NaN.
 
 ```python
 from unpythonic import ulp
