@@ -10,8 +10,8 @@
 
 - `unpythonic.numutil.ulp` now uses `math.ulp` for correct spacing near exponent boundaries and at the ends of the float range. Subnormal inputs no longer return zero, the largest finite float no longer overflows, and zero and nonfinite inputs follow the standard library's behavior.
 
-- **`dyn` bindings no longer leak into other threads; every thread now starts with an empty dynamic scope stack.** Only the `make_dynvar` defaults are shared.
-  - Up to v2.5.0, a thread other than the main thread copied the main thread's bindings at its first use of `dyn`, so what it saw depended on timing.
+- **Every thread now starts with an empty `dyn` scope stack, instead of inheriting the main thread's bindings.** Only the `make_dynvar` defaults are shared.
+  - Up to v2.5.0, a thread other than the main thread inherited the main thread's bindings by design, by copying them at its first use of `dyn`. As built, that was never actually useful: what the thread saw depended on timing.
   - A pooled worker (e.g. in `concurrent.futures.ThreadPoolExecutor`) kept that copy for every task it ran, whatever was bound when each task was submitted.
   - The copy shared the main thread's scopes, so `dyn.x = ...` in such a thread rebound the main thread's `x`.
   - Code that relied on a thread seeing the main thread's bindings must now make them inside the thread, or inside the task. The `dyn` docs show a submit-time snapshot helper for pools.
