@@ -1,6 +1,6 @@
 # Changelog
 
-**2.6.0** (in progress):
+**2.6.0** (14 December 2026) — *"Separate checks, please"* [edition](https://en.wikipedia.org/wiki/Life,_the_Universe_and_Everything):
 
 **Deprecated**:
 
