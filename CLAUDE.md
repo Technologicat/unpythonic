@@ -107,7 +107,7 @@ ruff check <changed .py files>   # primary linter (config in pyproject.toml)
 spiritlevel links                # the docs' links and tables of contents resolve
 ```
 
-**CI checks the docs**, with `spiritlevel links` in the lint job, so a push touching only Markdown can fail CI and is worth watching.
+**The test suite checks the docs** (`unpythonic/tests/test_docs.py`, with `spiritlevel`), and CI runs the suite, so a push touching only Markdown can fail CI and is worth watching.
 
 ## Code structure and conventions
 

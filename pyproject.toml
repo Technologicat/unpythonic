@@ -61,7 +61,7 @@ dev = [
     "build",
     # For validating .github/workflows/*.yml during local dev (not used at runtime).
     "pyyaml>=6.0.3",
-    # `spiritlevel links`: the docs' links and tables of contents resolve. CI runs it too.
+    # `unpythonic/tests/test_docs.py`: the docs' links and tables of contents resolve.
     "spiritlevel>=0.1.0",
 ]
 
