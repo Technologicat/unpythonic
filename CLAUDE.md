@@ -104,7 +104,10 @@ The house workflow on top of it: the three shapes it lists as mistakes all hide 
 
 ```bash
 ruff check <changed .py files>   # primary linter (config in pyproject.toml)
+spiritlevel links                # the docs' links and tables of contents resolve
 ```
+
+**CI checks the docs**, with `spiritlevel links` in the lint job, so a push touching only Markdown can fail CI and is worth watching.
 
 ## Code structure and conventions
 
