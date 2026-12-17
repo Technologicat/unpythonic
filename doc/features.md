@@ -56,7 +56,7 @@ The exception are the features marked **[M]**, which are primarily intended as a
   - [`fix`: break infinite recursion cycles](#fix-break-infinite-recursion-cycles)
 - [**Batteries for itertools**](#batteries-for-itertools): multi-input folds, scans (lazy partial folds); unfold; lazy partial unpacking of iterables, etc.
 - [**Batteries for network programming**](#batteries-for-network-programming): message protocol, PTY/socket proxy, etc.
-  - [`unpythonic.net.msg`](#unpythonic-net-msg): message protocol.
+  - [`unpythonic.net.msg`](#unpythonicnetmsg): message protocol.
 - [`islice`: slice syntax support for `itertools.islice`](#islice-slice-syntax-support-for-itertoolsislice)
 - [`gmemoize`, `imemoize`, `fimemoize`: memoize generators](#gmemoize-imemoize-fimemoize-memoize-generators), iterables and iterator factories.
 - [`fup`: functional update; `ShadowedSequence`](#fup-functional-update-shadowedsequence): like `collections.ChainMap`, but for sequences.
@@ -67,7 +67,7 @@ The exception are the features marked **[M]**, which are primarily intended as a
 - [`mogrify`: update a mutable container in-place](#mogrify-update-a-mutable-container-in-place)
 - [`mogrify_in_to`, `mogrify_in_with`: update one item at a path, in-place](#mogrify_in_to-mogrify_in_with-update-one-item-at-a-path-in-place)
 - [`s`, `imathify`, `gmathify`, `slift1`, `slift2`: lazy mathematical sequences with infix arithmetic](#s-imathify-gmathify-slift1-slift2-lazy-mathematical-sequences-with-infix-arithmetic)
-- [`sym`, `gensym`, `Singleton`: symbols and singletons](#sym-gensym-Singleton-symbols-and-singletons)
+- [`sym`, `gensym`, `Singleton`: symbols and singletons](#sym-gensym-singleton-symbols-and-singletons)
 
 [**Control flow tools**](#control-flow-tools)
 - [`trampolined`, `jump`: tail call optimization (TCO) / explicit continuations](#trampolined-jump-tail-call-optimization-tco--explicit-continuations)
@@ -102,7 +102,7 @@ The exception are the features marked **[M]**, which are primarily intended as a
 [**Exception tools**](#exception-tools)
 - [`raisef`, `tryf`: `raise` and `try` as functions](#raisef-tryf-raise-and-try-as-functions), useful inside a lambda.
 - [`withf`: `with` as a function](#withf-with-as-a-function), useful inside a lambda.
-- [`equip_with_traceback`](#equip-with-traceback), equip a manually created exception instance with a traceback. 
+- [`equip_with_traceback`](#equip_with_traceback), equip a manually created exception instance with a traceback. 
 - [`async_raise`: inject an exception to another thread](#async_raise-inject-an-exception-to-another-thread) *(CPython only)*
 - [`reraise_in`, `reraise`: automatically convert exception types](#reraise_in-reraise-automatically-convert-exception-types)
 
@@ -121,7 +121,7 @@ The exception are the features marked **[M]**, which are primarily intended as a
   - [`si_prefix`: format numbers with SI or IEC prefixes](#si_prefix-format-numbers-with-si-or-iec-prefixes)
 
 [**Other**](#other)
-- [`callsite_filename`](#callsite-filename)
+- [`callsite_filename`](#callsite_filename)
 - [`safeissubclass`](#safeissubclass), convenience function.
 - [`environ_override`: temporarily override environment variables](#environ_override-temporarily-override-environment-variables)
 - [`maybe_open`: open a file or use a fallback stream](#maybe_open-open-a-file-or-use-a-fallback-stream)
@@ -136,7 +136,7 @@ The exception are the features marked **[M]**, which are primarily intended as a
 - [`arities`, `kwargs`, `resolve_bindings`: Function signature inspection utilities](#arities-kwargs-resolve_bindings-function-signature-inspection-utilities)
 - [`Popper`: a pop-while iterator](#popper-a-pop-while-iterator)
 
-For many examples, see [the unit tests](unpythonic/tests/), the docstrings of the individual features, and this guide.
+For many examples, see [the unit tests](../unpythonic/tests/), the docstrings of the individual features, and this guide.
 
 *This document doubles as the API reference, but despite maintenance on a best-effort basis, may occasionally be out-of-date at places. In case of conflicts in documentation, believe the unit tests first; specifically the code, not necessarily the comments. Everything else (comments, docstrings and this guide) should agree with the unit tests. So if something fails to work as advertised, check what the tests do - and optionally file an issue on GitHub so that the documentation can be fixed.*
 

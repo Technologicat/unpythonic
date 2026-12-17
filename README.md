@@ -364,7 +364,7 @@ For do-notation syntax (`with monadic_do[M] as result:`), see the macro document
 </details>  
 <details><summary>Lispy symbol type.</summary>
 
-[[docs](doc/features.md#sym-gensym-Singleton-symbols-and-singletons)]
+[[docs](doc/features.md#sym-gensym-singleton-symbols-and-singletons)]
 
 Roughly, a [symbol](https://stackoverflow.com/questions/8846628/what-exactly-is-a-symbol-in-lisp-scheme) is a guaranteed-[interned](https://en.wikipedia.org/wiki/String_interning) string.
 

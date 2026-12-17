@@ -966,7 +966,7 @@ The macro_extras README now includes a table of contents for easy browsability.
 
 **0.9.0** 5 October 2018 - *["Super Syntactic Fortress MACROS"](https://en.wikipedia.org/wiki/Super_Dimension_Fortress_Macross) edition*:
 
-- **Macros!** New module `unpythonic.syntax`, adding syntactic macros for constructs where this improves usability. See [`macro_extras`](macro_extras/) for documentation.
+- **Macros!** New module `unpythonic.syntax`, adding syntactic macros for constructs where this improves usability. See [`macro_extras`](doc/macros.md) for documentation.
   - Notable macros include `curry` (automatic currying for Python) and `cond` (multi-branch conditional expression, usable in a lambda), and macro variants of the `let` constructs (no boilerplate).
   - As of this writing, requires the [latest MacroPy3](https://github.com/azazel75/macropy) from git HEAD.
   - Not loaded by default. To use, `from unpythonic.syntax import macros, ...`.

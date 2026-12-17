@@ -41,7 +41,7 @@ Because in Python macro expansion occurs *at import time*, Python programs whose
 [**Tools for lambdas**](#tools-for-lambdas)
 - [`multilambda`: supercharge your lambdas](#multilambda-supercharge-your-lambdas); multiple expressions, local variables.
 - [`namedlambda`: auto-name your lambdas](#namedlambda-auto-name-your-lambdas) by assignment.
-- [`fn`: underscore notation (quick lambdas) for Python](#f-underscore-notation-quick-lambdas-for-python)
+- [`fn`: underscore notation (quick lambdas) for Python](#fn-underscore-notation-quick-lambdas-for-python)
 - [`quicklambda`: expand quick lambdas first](#quicklambda-expand-quick-lambdas-first)
 - [`envify`: make formal parameters live in an unpythonic `env`](#envify-make-formal-parameters-live-in-an-unpythonic-env)
 
@@ -77,7 +77,7 @@ Because in Python macro expansion occurs *at import time*, Python programs whose
 - [`autoref`: implicitly reference attributes of an object](#autoref-implicitly-reference-attributes-of-an-object)
 
 [**Testing and debugging**](#testing-and-debugging)
-- [`unpythonic.test.fixtures`: a test framework for macro-enabled Python](#unpythonic-test-fixtures-a-test-framework-for-macro-enabled-python)
+- [`unpythonic.test.fixtures`: a test framework for macro-enabled Python](#unpythonictestfixtures-a-test-framework-for-macro-enabled-python)
   - [Overview](#overview)
   - [Testing syntax quick reference](#testing-syntax-quick-reference)
   - [Expansion order](#expansion-order)
@@ -1283,7 +1283,7 @@ We provide **genuine multi-shot continuations for Python**. Compare generators a
 
 If you are new to continuations, see the [short and easy Python-based explanation](https://www.ps.uni-saarland.de/~duchier/python/continuations.html) of the basic idea.
 
-This continuations system in `unpythonic` began as a very loose pythonification of Paul Graham's continuation-passing macros, chapter 20 in [On Lisp](http://paulgraham.com/onlisp.html).
+This continuations system in `unpythonic` began as a very loose pythonification of Paul Graham's continuation-passing macros, chapter 20 in [On Lisp](https://paulgraham.com/onlisp.html).
 
 The approach differs from native continuation support (such as in Scheme or Racket) in that the continuation is captured only where explicitly requested with `call_cc[]`. This lets most of the code work as usual, while performing the continuation magic where explicitly desired.
 
@@ -1466,7 +1466,7 @@ For the authoritative reference, see the testsets `"scoping, using a box"` and `
 
 **Why the macro doesn't auto-`nonlocal` parent locals into the continuation**
 
-A naïve fix would be to scan the parent body for assignments and emit `nonlocal` declarations for those names at the top of the continuation. An experiment along these lines was tried — the implementation lives as a commented-out `patch_scoping` function inside `unpythonic.syntax.tailtools._continuations` (search for `patch_scoping` in [`tailtools`](unpythonic/syntax/tailtools.py)) — but three load-bearing limits ruled it out:
+A naïve fix would be to scan the parent body for assignments and emit `nonlocal` declarations for those names at the top of the continuation. An experiment along these lines was tried — the implementation lives as a commented-out `patch_scoping` function inside `unpythonic.syntax.tailtools._continuations` (search for `patch_scoping` in [`tailtools`](../unpythonic/syntax/tailtools.py)) — but three load-bearing limits ruled it out:
 
 1. **Continuation parameters must shadow same-named parent locals.** The assignment targets of `call_cc[]` become the continuation's parameters. If the parent scope already has a name with the same spelling, declaring it `nonlocal` in the continuation would conflict with the parameter. So the auto-`nonlocal` rule has to *exclude* the continuation's parameters — which means at minimum those names cannot be lifted, and the principle of "as if same lexical scope" already breaks for them.
 
@@ -1862,7 +1862,7 @@ Finally, note that a function that has no `cc` parameter cannot be used as the t
 
 Strictly speaking, `True`. The implementation is very different (much more than just [exposing a hidden parameter](https://www.ps.uni-saarland.de/~duchier/python/continuations.html)), not to mention it has to be a macro, because it triggers capture - something that would not need to be requested for separately, had we converted the whole program into [CPS](https://en.wikipedia.org/wiki/Continuation-passing_style).
 
-The selective capture approach is however more efficient when we implement the continuation system in Python, indeed *on Python* (in the sense of [On Lisp](paulgraham.com/onlisp.html)), since we want to run most of the program the usual way with no magic attached. This way there is no need to sprinkle absolutely every statement and expression with a `def` or a `lambda`. (Not to mention Python's `lambda` is underpowered due to the existence of some language features only as statements, so we would need to use a mixture of both, which is already unnecessarily complicated.) Function definitions are not intended as [the only control flow construct](https://dspace.mit.edu/handle/1721.1/5753) in Python, so the compiler likely would not optimize heavily enough (i.e. eliminate **almost all** of the implicitly introduced function definitions), if we attempted to use them as such.
+The selective capture approach is however more efficient when we implement the continuation system in Python, indeed *on Python* (in the sense of [On Lisp](https://paulgraham.com/onlisp.html)), since we want to run most of the program the usual way with no magic attached. This way there is no need to sprinkle absolutely every statement and expression with a `def` or a `lambda`. (Not to mention Python's `lambda` is underpowered due to the existence of some language features only as statements, so we would need to use a mixture of both, which is already unnecessarily complicated.) Function definitions are not intended as [the only control flow construct](https://dspace.mit.edu/handle/1721.1/5753) in Python, so the compiler likely would not optimize heavily enough (i.e. eliminate **almost all** of the implicitly introduced function definitions), if we attempted to use them as such.
 
 Continuations only need to come into play when we explicitly request for one ([ZoP §2](https://www.python.org/dev/peps/pep-0020/)); this avoids introducing any more extra function definitions than needed.
 
@@ -2592,7 +2592,7 @@ A few anti-patterns recur often enough to call out explicitly. Each captures som
 
 If nothing but such trivialities were captured, the failure message will instead report the value of the whole expression. The captures still remain inspectable in the exception instance.
 
-To make testing/debugging macro code more convenient, the `the[]` mechanism automatically unparses an AST value into its source code representation for display in the test failure message. This is meant for debugging macro utilities, to which a test case hands some quoted code (i.e. code lifted into its AST representation using mcpyrate's `q[]` macro). See [`unpythonic.syntax.tests.test_letdoutil`](unpythonic/syntax/tests/test_letdoutil.py) for some examples. Note the unparsing is done for display only; the raw value remains inspectable in the exception instance.
+To make testing/debugging macro code more convenient, the `the[]` mechanism automatically unparses an AST value into its source code representation for display in the test failure message. This is meant for debugging macro utilities, to which a test case hands some quoted code (i.e. code lifted into its AST representation using mcpyrate's `q[]` macro). See [`unpythonic.syntax.tests.test_letdoutil`](../unpythonic/syntax/tests/test_letdoutil.py) for some examples. Note the unparsing is done for display only; the raw value remains inspectable in the exception instance.
 
 **CAUTION**: The source code is back-converted from the AST representation; hence its surface syntax may look slightly different to the original (e.g. extra parentheses). See `mcpyrate.unparse`.
 
