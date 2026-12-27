@@ -113,7 +113,7 @@ But for those of us that [don't like parentheses](https://srfi.schemers.org/srfi
 
 The point behind providing `let` and `begin` (and the `let[]` and `do[]` [macros](macros.md)) is to make Python lambdas slightly more useful - which was really the starting point for the whole `unpythonic` experiment.
 
-The oft-quoted single-expression limitation of the Python `lambda` is ultimately a herring, as this library demonstrates. The real problem is the statement/expression dichotomy. In Python, the looping constructs (`for`, `while`), the full power of `if`, and `return` are statements, so they cannot be used in lambdas. (This observation has been earlier made by others, too; see e.g. the [Wikipedia page on anonymous functions](https://en.wikipedia.org/wiki/Anonymous_function#Python).) We can work around some of this:
+Python's emphasis on readability is a strength. Indentation makes block structure visible and saves the vertical space that separate delimiter lines would take. The general `with` protocol lets a context manager handle setup and cleanup around a block. A Python `lambda` has an expression body, so control-flow statements such as `for`, `while`, the statement form of `if`, and `return` cannot appear directly in it. The [Wikipedia page on anonymous functions](https://en.wikipedia.org/wiki/Anonymous_function#Python) also discusses this restriction. The examples below show expression-oriented alternatives.
 
  - The expr macro `do[]` gives us sequencing, i.e. allows to use, in any expression position, multiple expressions that run in the specified order.
  - The expr macro `cond[]` gives us a general `if`/`elif`/`else` expression.
