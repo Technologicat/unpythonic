@@ -32,6 +32,43 @@ at macro expansion time. It is geared toward creating languages that extend Pyth
 and look almost like Python, but extend or modify its syntax and/or semantics.
 Hence *dialects*.
 
+A small AST-transforming dialect can append a statement to a module. Save these two files in the same directory.
+
+In `trace_dialect.py`, define the dialect.
+
+```python
+import ast
+
+from mcpyrate.dialects import Dialect
+
+
+class TraceDialect(Dialect):
+    def transform_ast(self, tree):
+        tree.body.append(ast.parse("print('dialect footer')").body[0])
+        return tree
+```
+
+In `use_dialect.py`, put the dialect import on one line at the top of the file.
+
+```python
+from trace_dialect import dialects, TraceDialect
+
+print('module body')
+```
+
+In that import, `dialects` is a marker interpreted by `macropython`, and `TraceDialect` is the class to load. `mcpyrate` calls `transform_ast` before macro expansion. The appended statement runs after the original module body.
+
+From that directory, run the script in an environment with `mcpyrate` installed.
+
+```sh
+macropython use_dialect.py
+```
+
+```text
+module body
+dialect footer
+```
+
 As examples of what can be done with a dialects system together with a kitchen-sink language extension macro package such as `unpythonic`, we currently provide the following dialects:
 
   - [**Lispython**: The love child of Python and Scheme](dialects/lispython.md)
