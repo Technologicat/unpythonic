@@ -2799,6 +2799,28 @@ We have taken into account that:
 
 [The dialect examples](dialects.md) use this ordering.
 
+In the example below, `autoreturn` makes the final conditional expression an implicit return. `tco` uses a trampoline for the recursive call in the `else` branch, so the calls do not accumulate stack frames.
+
+Save this example as `sum_to.py`.
+
+```python
+from unpythonic.syntax import macros, autoreturn, tco
+
+with autoreturn, tco:
+    def sum_to(n, total=0):
+        total if n == 0 else sum_to(n - 1, total + n)
+
+print(sum_to(10000))
+```
+
+```sh
+macropython sum_to.py
+```
+
+```text
+50005000
+```
+
 For simplicity, **the block macros make no attempt to prevent invalid combos**, unless there is a specific technical reason to do that for some particular combination. Be careful; e.g. do not nest several `with tco` blocks (lexically), that will not work.
 
 As an example of a specific technical reason, the `tco` macro skips already expanded `with continuations` blocks lexically contained within the `with tco`. This allows the [Lispython dialect](dialects/lispython.md) to support `continuations`.
