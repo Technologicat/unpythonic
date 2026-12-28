@@ -1218,21 +1218,40 @@ assert y == 17
 
 ### `pipe`, `piped`, `lazy_piped`: sequence functions
 
-**Changed in v0.15.0.** *Multiple return values and named return values, for unpacking to the args and kwargs of the next function in the pipe, as well as in the final return value from the pipe, are now represented as a `Values`.*
+Use `pipe` to pass an initial value through a sequence of functions in one
+call. In the shell-like syntax, `piped` applies each step immediately and
+`lazy_piped` plans the steps for later. Use `| exitpipe` to get the result.
+For `lazy_piped`, this also runs the planned steps.
 
-*The variants `pipe` and `pipec` now expect a `Values` initial value if you want to unpack it into the args and kwargs of the first function in the pipe. Otherwise, the initial value is sent as a single positional argument (notably tuples too).*
+Like Racket's [threading macros](https://docs.racket-lang.org/threading/),
+these pipelines express composition in data-flow order.
 
-*The variants `piped` and `lazy_piped` automatically pack the initial arguments into a `Values`.*
+Both one-in-one-out (*1-to-1*) and n-in-m-out (*n-to-m*) pipes are provided.
+The 1-to-1 variants have names ending in `1` and are slightly faster for
+functions that take and return one value.
 
-*The deprecated names `getvalue` and `runpipe` have been removed.*
+In the n-to-m variants, `pipe` and `pipec` pass an initial tuple or other
+ordinary value as one positional argument. An initial `Values` supplies
+the positional and keyword arguments of the first function. `piped` and
+`lazy_piped` pack their initial arguments into `Values` automatically.
 
-**Changed in v0.14.2**. *Both `getvalue` and `runpipe`, used in the shell-like syntax, are now known by the single unified name `exitpipe`. This is just a rename, with no functionality changes. The old names are now deprecated.*
+A step that returns `Values` supplies positional and keyword arguments to
+the next function, which must accept those arguments. Any other result is
+passed as one positional argument.
 
-Similar to Racket's [threading macros](https://docs.racket-lang.org/threading/), but no macros. A pipe performs a sequence of operations, starting from an initial value, and then returns the final value. It is just function composition, but with an emphasis on data flow, which helps improve readability.
+A final `Values` with exactly one positional value and no named values
+unwraps to that value. Several positional values or any named values stay
+wrapped in `Values`.
 
-Both one-in-one-out (*1-to-1*) and n-in-m-out (*n-to-m*) pipes are provided. The 1-to-1 versions have names suffixed with `1`, and they are slightly faster than the general versions. The use case is one-argument functions that return one value.
+```python
+from unpythonic import pipe, Values
 
-In the n-to-m versions, when a function returns a `Values`, it is unpacked to the args and kwargs of the next function in the pipeline. When a pipe exits, the `Values` wrapper (if any) around the final result is discarded if it contains only one positional value. The main use case is computations that deal with multiple values, the number of which may also change during the computation (as long as the args/kwargs of each output `Values` can be accepted as input by the next function in the pipe).
+assert pipe((2, 3), lambda pair: pair[0] + pair[1]) == 5
+assert pipe(2, lambda n: Values(n + 1)) == 3
+assert pipe(2, lambda n: Values(n + 1, unit="items")) == Values(3, unit="items")
+```
+
+Use `exitpipe` in place of the removed `getvalue` and `runpipe` names.
 
 Additional examples can be found in [the unit tests](../unpythonic/tests/test_seq.py).
 
@@ -1303,7 +1322,7 @@ Multiple values work like in `pipe`, except the initial value(s) passed to `pipe
 
 To return multiple positional values and/or named values, return a `Values` object from your function.
 
-When `exitpipe` is applied, if the last function returned anything other than one positional value, you will get a `Values` object.
+When you finish with `exitpipe`, the [same final-value rule](#pipe-piped-lazy_piped-sequence-functions) applies.
 
 ```python
 from unpythonic import piped, exitpipe, Values
