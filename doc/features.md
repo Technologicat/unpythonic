@@ -3961,6 +3961,45 @@ The name `cerror` stands for *correctable error*, see e.g. [CERROR in the CL Hyp
 
 If you really want to emulate `ON ERROR RESUME NEXT`, just use `Exception` as the condition type for your handler, and all `cerror` calls within the block will return normally, provided that no other handler (that appears in an inner position on the call stack) handles those conditions first.
 
+#### A fallback chosen by the caller
+
+A parser can offer a way to recover from invalid input while leaving the fallback value up to the caller. Here the parser translates a conversion failure into an `InvalidCount` condition and offers a `use_value` restart. A caller that can continue with a default installs a handler around the call.
+
+```python
+from unpythonic import ControlError, error, handlers, restarts, unbox, use_value
+
+
+class InvalidCount(Exception):
+    pass
+
+
+def parse_count(text):
+    with restarts(use_value=lambda value: value) as result:
+        try:
+            count = int(text)
+        except ValueError as exc:
+            error(InvalidCount(text), cause=exc)
+        else:
+            result << count
+    return unbox(result)
+
+
+assert parse_count("12") == 12
+
+with handlers((InvalidCount, lambda condition: use_value(3))):
+    assert parse_count("many") == 3
+
+try:
+    parse_count("many")
+except ControlError as exc:
+    assert isinstance(exc.__cause__, InvalidCount)
+    assert isinstance(exc.__cause__.__cause__, ValueError)
+else:
+    raise AssertionError("Expected ControlError")
+```
+
+On success, the parser puts the converted count in the result box. When the handler invokes `use_value(3)`, the restart puts `3` in the same box and execution continues after the restart block. A caller without a handler gets a `ControlError` whose cause is the `InvalidCount`, which in turn retains the original `ValueError`.
+
 #### Conditions vs. exceptions
 
 Using the condition system essentially requires eschewing exceptions, using only restarts and handlers instead. A regular `raise` will fly past a `with handlers` form uncaught. The form just maintains a stack of functions; it does not establish an *exception* handler. Similarly, a `try`/`except` cannot catch a signal, because no exception is raised yet at handler lookup time. Delaying the stack unwind, to achieve the three-way split of responsibilities, is the whole point of the condition system.
