@@ -26,12 +26,20 @@ def override(**bindings: str) -> Iterator[None]:
 
         import os
         from unpythonic import environ_override
-        os.environ["MY_VAR"] = "original"
-        with environ_override(MY_VAR="temporary", OTHER="added"):
-            print(os.environ["MY_VAR"])   # "temporary"
-            print(os.environ["OTHER"])     # "added"
-        print(os.environ["MY_VAR"])       # "original"
-        print("OTHER" in os.environ)       # False
+
+        value_before = os.environ.get("UNPYTHONIC_EXAMPLE_VALUE")
+        other_before = os.environ.get("UNPYTHONIC_EXAMPLE_OTHER")
+
+        with environ_override(UNPYTHONIC_EXAMPLE_VALUE="temporary", UNPYTHONIC_EXAMPLE_OTHER="added"):
+            print(os.environ["UNPYTHONIC_EXAMPLE_VALUE"])
+            print(os.environ["UNPYTHONIC_EXAMPLE_OTHER"])
+
+        print(os.environ.get("UNPYTHONIC_EXAMPLE_VALUE") == value_before)
+        print(os.environ.get("UNPYTHONIC_EXAMPLE_OTHER") == other_before)
+
+    This prints ``temporary``, ``added``, ``True``, and ``True``, each on
+    its own line. The final comparisons are true whether the variables were
+    set or unset before the block.
     """
     with _lock:
         old = {k: os.environ[k] for k in bindings if k in os.environ}

@@ -5470,16 +5470,31 @@ Context manager to temporarily override OS environment variables within a `with`
 
 Thread-safe: concurrent overrides from different threads are serialised by a module-level `RLock`, so only one set of overrides is active at a time. Same-thread nesting is supported (the lock is reentrant).
 
+This example saves the initial values before entering the block.
+`os.environ.get` returns `None` for an unset variable.
+
 ```python
 import os
 from unpythonic import environ_override
 
-os.environ["MY_VAR"] = "original"
-with environ_override(MY_VAR="temporary", OTHER="added"):
-    print(os.environ["MY_VAR"])   # "temporary"
-    print(os.environ["OTHER"])     # "added"
-print(os.environ["MY_VAR"])       # "original"
-print("OTHER" in os.environ)       # False
+value_before = os.environ.get("UNPYTHONIC_EXAMPLE_VALUE")
+other_before = os.environ.get("UNPYTHONIC_EXAMPLE_OTHER")
+
+with environ_override(UNPYTHONIC_EXAMPLE_VALUE="temporary", UNPYTHONIC_EXAMPLE_OTHER="added"):
+    print(os.environ["UNPYTHONIC_EXAMPLE_VALUE"])
+    print(os.environ["UNPYTHONIC_EXAMPLE_OTHER"])
+
+print(os.environ.get("UNPYTHONIC_EXAMPLE_VALUE") == value_before)
+print(os.environ.get("UNPYTHONIC_EXAMPLE_OTHER") == other_before)
+```
+
+Both comparisons are true whether the variables were set or unset before the block.
+
+```text
+temporary
+added
+True
+True
 ```
 
 The function lives in `unpythonic.environ` as `override`; at the top level it is re-exported as `environ_override`.
