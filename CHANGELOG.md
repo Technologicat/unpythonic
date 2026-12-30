@@ -2,7 +2,9 @@
 
 **2.6.1** (in progress):
 
-*No user-visible changes yet.*
+**Fixed**:
+
+- `unpythonic.it.interleave` now produces an empty iterator when called without inputs, instead of busy-looping forever. This also handles an empty dynamically assembled list of source iterables.
 
 
 ---
