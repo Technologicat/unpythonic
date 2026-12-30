@@ -803,7 +803,11 @@ def interleave(*iterables: Iterable[T]) -> Iterator[T]:
         interleave(a, b, c) -> (a0, b0, c0, a1, b1, c1, ...)
 
     until the shortest input runs out.
+
+    With no input iterables, yield no items.
     """
+    if not iterables:
+        return
     class ShortestInputEnded(Exception):
         pass
     iters = [iter(it) for it in iterables]

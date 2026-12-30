@@ -1932,6 +1932,7 @@ For more, see [[1]](https://www.parsonsmatt.org/2016/10/26/grokking_fix.html) [[
    - `pad`: extend an iterable to length at least `n` with a `fillvalue`. **Added in v0.14.2.**
    - `interleave`: interleave items from several iterables: `interleave(a, b, c)` → `a0, b0, c0, a1, b1, c1, ...` until the next item does not exist. **Added in v0.14.2.**
      - This differs from `zip` in that the output is flattened, and the termination condition is checked after each item. So e.g. `interleave(['a', 'b', 'c'], ['+', '*'])` → `['a', '+', 'b', '*', 'c']` (the actual return value is a generator, not a list).
+     - With no input iterables, the output is empty: `tuple(interleave()) == ()`.
  - *flattening*:
    - `flatmap`: map a function, that returns a list or tuple, over an iterable and then flatten by one level, concatenating the results into a single tuple.
      - Essentially, `composel(map(...), flatten1)`; the same thing the bind operator of the List monad does.

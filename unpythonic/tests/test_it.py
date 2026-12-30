@@ -8,6 +8,9 @@ from itertools import tee, count, takewhile
 from operator import add, itemgetter
 from collections import deque
 from math import cos
+from pathlib import Path
+from subprocess import run, TimeoutExpired
+from sys import executable
 
 from ..it import (map, mapr, rmap, zipr, rzip,
                   map_longest, mapr_longest, rmap_longest,
@@ -322,6 +325,15 @@ def runtests():
 
     # Interleave iterables.
     with testset("interleave"):
+        # Isolate the no-input case so a busy-loop regression cannot hang the suite.
+        try:
+            completed = run([executable, "-c",
+                             "from unpythonic import interleave; raise SystemExit(tuple(interleave()) != ())"],
+                            cwd=Path(__file__).resolve().parents[2], capture_output=True, timeout=30)
+        except TimeoutExpired:
+            completed = None
+        test[the[completed] is not None and completed.returncode == 0]
+
         test[tuple(interleave((1, 2, 3), (4, 5, 6))) == (1, 4, 2, 5, 3, 6)]
 
         # It round-robins until the shortest input runs out.
